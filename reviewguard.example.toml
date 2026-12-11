@@ -1,0 +1,65 @@
+# ReviewGuard configuration example.
+# Copy to `.reviewguard.toml` in the root of the project you want to review.
+# Every setting is optional; the values below are the defaults.
+
+# Reviewers to run (subset of: logic, testing, security, architecture, maintainability, reliability).
+# Can be overridden per run: /reviewguard --reviewers logic,security
+reviewers = ["logic", "testing", "security", "architecture", "maintainability", "reliability"]
+
+# Automatic fix-and-re-review rounds after the initial review (0 = report only, maximum 2).
+max_fix_rounds = 2
+
+# Findings below this confidence are never confirmed or auto-fixed: "low", "medium" or "high".
+min_confidence = "medium"
+
+# Lines apart within which two findings can be considered duplicates.
+line_tolerance = 3
+
+# Extra glob patterns to exclude from review (added to built-in excludes such as lock files and .venv).
+exclude = ["docs/generated/*", "*.snap"]
+
+# Files larger than this are skipped.
+max_file_bytes = 200000
+
+# Deterministic check of the mandatory Python documentation rules (acts as an extra reviewer).
+doccheck = true
+
+# Words a test docstring must contain (goal / expected results / what to investigate on failure).
+test_doc_markers = ["goal", "expect", "fail"]
+
+# Categories whose low-severity findings on freshly fixed code are settled rather than auto-fixed.
+tradeoff_categories = ["architecture", "maintainability"]
+
+[tests]
+# Command run for the baseline and after each fix round. Auto-detected when omitted
+# (uv/pytest, python -m pytest, npm test, cargo test, go test).
+command = "uv run pytest -q"
+timeout = 900
+
+# Consensus rules. Defaults follow the specification; override per category if needed.
+# min_reviewers: distinct reviewers that must support a finding.
+# required_reviewers: reviewers that must be among the supporters.
+# confirmers: reviewers asked (in order) for independent confirmation when support is missing.
+[consensus.logic]
+min_reviewers = 2
+confirmers = ["testing", "reliability"]
+
+[consensus.testing]
+min_reviewers = 2
+confirmers = ["logic", "maintainability"]
+
+[consensus.security]
+min_reviewers = 1
+required_reviewers = ["security"]
+
+[consensus.architecture]
+min_reviewers = 2
+required_reviewers = ["architecture", "maintainability"]
+
+[consensus.maintainability]
+min_reviewers = 2
+confirmers = ["architecture", "logic"]
+
+[consensus.reliability]
+min_reviewers = 1
+required_reviewers = ["reliability"]
